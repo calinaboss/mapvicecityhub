@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>State of Leonida Interactive Map &bull; ViceCityHub.eu</title>
+  <title>GTA 6 Interactive Map &bull; Full Leonida &amp; Vice City Atlas &bull; ViceCityHub</title>
+  <link rel="canonical" href="https://map.vicecityhub.eu/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="keywords" content="GTA 6 map, GTA VI interactive map, Leonida map, Vice City map, GTA 6 landmarks, ViceCityHub map">
   <meta name="description" content="Explore the interactive map of Leonida and Vice City for Grand Theft Auto VI. Complete with in-game locations, collectibles, activities, and real-world counterparts.">
   <meta name="theme-color" content="#0d1117">
 
@@ -55,7 +58,9 @@
       flex-direction: column;
       width: 100%;
       height: 100vh;
+      height: 100dvh;
       max-height: 100vh;
+      max-height: 100dvh;
       position: relative;
       background: var(--bg-dark);
       overflow: hidden;
@@ -152,7 +157,8 @@
       transition: background 0.15s ease;
     }
 
-    .search-result-item:hover {
+    .search-result-item:hover,
+    .search-result-item.selected {
       background: var(--bg-elevated);
     }
 
@@ -233,40 +239,37 @@
       display: flex;
       flex: 1 1 0;
       width: 100%;
-      height: calc(100vh - 52px);
-      max-height: calc(100vh - 52px);
       min-height: 0;
       position: relative;
       overflow: hidden;
     }
 
     .map-sidebar {
-      width: 320px;
+      width: 248px;
       height: 100%;
-      max-height: 100%;
       min-height: 0;
       background: var(--bg-surface);
       border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
-      z-index: 500;
-      transition: margin-left 0.2s ease;
+      z-index: 600;
+      transition: margin-left 0.2s ease, transform 0.2s ease;
       overflow: hidden;
       position: relative;
     }
 
     .map-sidebar.collapsed {
-      margin-left: -320px;
+      margin-left: -248px;
     }
 
     .sidebar-head {
       flex: 0 0 auto;
-      padding: 12px 14px;
+      padding: 10px 10px;
       border-bottom: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       background: var(--bg-surface);
     }
 
@@ -343,28 +346,31 @@
 
     .sidebar-list {
       flex: 1 1 0;
-      height: calc(100% - 90px);
-      max-height: calc(100% - 90px);
       min-height: 0;
-      overflow-y: auto !important;
+      overflow-y: auto;
       overflow-x: hidden;
-      padding: 8px 10px;
+      padding: 8px 8px 36px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      scrollbar-width: thin;
+      scrollbar-color: #484f58 transparent;
     }
 
     .sidebar-list::-webkit-scrollbar {
-      width: 5px;
+      width: 6px;
     }
 
     .sidebar-list::-webkit-scrollbar-thumb {
-      background: var(--border-color);
+      background: #484f58;
       border-radius: 3px;
     }
 
     .group-section {
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -378,8 +384,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      font-size: 11.5px;
+      padding: 7px 9px;
+      font-size: 11px;
       font-weight: 700;
       color: #c9d1d9;
       cursor: pointer;
@@ -425,12 +431,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 8px;
+      padding: 5px 7px;
       border-radius: 5px;
       background: transparent;
       border: 1px solid transparent;
       color: #8b949e;
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
       user-select: none;
       transition: all 0.15s ease;
@@ -918,14 +924,50 @@
     }
 
     @media (max-width: 768px) {
+      .map-header {
+        padding: 0 8px;
+        gap: 6px;
+      }
+      .header-logo-img {
+        height: 26px;
+      }
+      .search-wrapper {
+        max-width: none;
+        min-width: 0;
+      }
+      .header-actions {
+        gap: 5px;
+      }
+      .map-btn,
+      .btn-back-hub {
+        padding: 0 8px;
+        height: 30px;
+        font-size: 11px;
+      }
+      #style-btn-text,
+      #btn-toggle-fullscreen,
+      .btn-back-hub span {
+        display: none;
+      }
       .map-sidebar {
-        position: absolute;
-        top: 0;
+        position: fixed;
+        top: 52px;
         bottom: 0;
         left: 0;
-        width: 270px;
+        width: 224px;
+        max-width: 68vw;
+        height: calc(100vh - 52px);
+        height: calc(100dvh - 52px);
+        margin-left: 0;
+        transform: translateX(0);
+        box-shadow: 8px 0 24px rgba(0, 0, 0, 0.65);
+        z-index: 1100;
       }
-      .search-wrapper { max-width: 140px; }
+      .map-sidebar.collapsed {
+        margin-left: 0;
+        transform: translateX(-105%);
+        pointer-events: none;
+      }
       .map-hud-bar { bottom: 8px; right: 8px; font-size: 10px; }
       .vch-cookie-banner { bottom: 12px; right: 12px; left: 12px; width: auto; }
       .vch-promo-toast { bottom: 80px; left: 12px; right: 12px; width: auto; }
@@ -946,7 +988,7 @@
       <div class="search-wrapper">
         <div class="search-input-box">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="text" id="map-search-input" class="search-input" placeholder="Search landmarks, ATMs, cards..." autocomplete="off">
+          <input type="text" id="map-search-input" class="search-input" placeholder="Search cars, landmarks, weapons, areas..." autocomplete="off">
         </div>
         <div class="search-dropdown" id="search-dropdown"></div>
       </div>
@@ -1046,14 +1088,15 @@
         maxZoom: 6,
         zoomSnap: 0.25,
         zoomDelta: 0.5,
-        maxBounds: BOUNDS.pad(0.1),
-        maxBoundsViscosity: 0.8,
+        maxBounds: BOUNDS.pad(0.35),
+        maxBoundsViscosity: 0.6,
         attributionControl: false
       });
 
       const canvasRenderer = L.canvas({ padding: 0.5 });
 
-      let currentStyle = 'night';
+      const mapParams = new URLSearchParams(window.location.search);
+      let currentStyle = mapParams.get('style') === 'day' ? 'day' : 'night';
       let tileLayer = L.tileLayer('https://fbritoferreira.github.io/gta6/tiles/' + currentStyle + '/{z}/{z},{y},{x}.webp', {
         tileSize: 256,
         minZoom: -1,
@@ -1519,6 +1562,12 @@
 
       const sidebarEl = document.getElementById('map-sidebar');
       const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
+      if (sidebarEl) {
+        if (window.innerWidth <= 768) {
+          sidebarEl.classList.add('collapsed');
+          if (toggleSidebarBtn) toggleSidebarBtn.classList.remove('active');
+        }
+      }
       if (toggleSidebarBtn && sidebarEl) {
         toggleSidebarBtn.addEventListener('click', function() {
           const isCollapsed = sidebarEl.classList.toggle('collapsed');
@@ -1545,43 +1594,139 @@
       const searchInput = document.getElementById('map-search-input');
       const searchDropdown = document.getElementById('search-dropdown');
 
+      const normSearch = (s) => String(s || '').toLowerCase().replace(/['`’\-_.]/g, ' ').replace(/\s+/g, ' ').trim();
+
+      const searchIndex = items.map(it => {
+        const conf = catBy[it.kind] || {};
+        const nameNorm = normSearch(it.name);
+        const typeNorm = normSearch([it.type, it.service, conf.name, it.kind].filter(Boolean).join(' '));
+        const metaNorm = normSearch([it.area, it.district, it.real_life, it.desc].filter(Boolean).join(' '));
+        return {
+          item: it,
+          nameNorm,
+          fullNorm: (nameNorm + ' ' + typeNorm + ' ' + metaNorm).trim()
+        };
+      });
+
+      function focusItem(target) {
+        if (!target) return;
+        if (searchDropdown) searchDropdown.classList.remove('open');
+        if (searchInput) searchInput.value = target.name || '';
+        if (sidebarEl && window.innerWidth <= 768 && !sidebarEl.classList.contains('collapsed')) {
+          sidebarEl.classList.add('collapsed');
+          if (toggleSidebarBtn) toggleSidebarBtn.classList.remove('active');
+        }
+
+        if (!activeKinds.has(target.kind)) {
+          activeKinds.add(target.kind);
+          updateSidebarActiveStates();
+        }
+
+        let opened = false;
+        const openTargetPopup = () => {
+          if (opened) return;
+          opened = true;
+          render();
+          const marker = markers.get(target.id);
+          if (marker) marker.openPopup();
+        };
+
+        map.once('moveend', openTargetPopup);
+        map.flyTo([-target.y, target.x], 4.5, { duration: 0.75 });
+        setTimeout(openTargetPopup, 900);
+      }
+
       if (searchInput && searchDropdown) {
+        let currentMatches = [];
+        let selectedIdx = -1;
+
+        function renderSearchDropdown(matches) {
+          currentMatches = matches;
+          selectedIdx = matches.length > 0 ? 0 : -1;
+
+          if (matches.length === 0) {
+            searchDropdown.innerHTML = '<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;">No matching locations or vehicles found</div>';
+            searchDropdown.classList.add('open');
+            return;
+          }
+
+          searchDropdown.innerHTML = matches.map((m, idx) => {
+            const conf = catBy[m.kind] || { name: m.kind };
+            const iconSrc = m.pin ? 'images/pins/' + encodeURIComponent(m.pin) + '.webp' : 'icons/' + m.kind + '.svg';
+            const subParts = [m.type || conf.name, m.area || m.district].filter(Boolean);
+            return '<div class="search-result-item' + (idx === 0 ? ' selected' : '') + '" data-id="' + m.id + '">' +
+              '<div class="search-result-title">' +
+                '<img src="' + iconSrc + '" style="width: 16px; height: 16px; object-fit: contain;" alt="" onerror="this.style.display=\'none\';">' +
+                '<span>' + escapeHtml(m.name) + '</span>' +
+              '</div>' +
+              '<div class="search-result-subtitle">' + escapeHtml(subParts.join(' • ')) + '</div>' +
+            '</div>';
+          }).join('');
+
+          searchDropdown.classList.add('open');
+        }
+
         searchInput.addEventListener('input', function() {
-          const query = this.value.trim().toLowerCase();
-          if (query.length < 2) {
+          const qNorm = normSearch(this.value);
+          if (qNorm.length < 2) {
+            currentMatches = [];
+            selectedIdx = -1;
             searchDropdown.classList.remove('open');
             searchDropdown.innerHTML = '';
             return;
           }
 
-          const matches = items.filter(it => {
-            return (it.name && it.name.toLowerCase().includes(query)) ||
-                   (it.type && it.type.toLowerCase().includes(query)) ||
-                   (it.area && it.area.toLowerCase().includes(query)) ||
-                   (it.district && it.district.toLowerCase().includes(query)) ||
-                   (it.real_life && it.real_life.toLowerCase().includes(query)) ||
-                   (it.desc && it.desc.toLowerCase().includes(query));
-          }).slice(0, 12);
+          const tokens = qNorm.split(' ').filter(Boolean);
+          const scored = [];
 
-          if (matches.length === 0) {
-            searchDropdown.innerHTML = '<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;">No matching locations found</div>';
-            searchDropdown.classList.add('open');
-            return;
+          for (let i = 0; i < searchIndex.length; i++) {
+            const entry = searchIndex[i];
+            let allMatch = true;
+            for (let t = 0; t < tokens.length; t++) {
+              if (!entry.fullNorm.includes(tokens[t])) {
+                allMatch = false;
+                break;
+              }
+            }
+            if (!allMatch) continue;
+
+            let score = 10;
+            if (entry.nameNorm === qNorm) score = 100;
+            else if (entry.nameNorm.startsWith(qNorm)) score = 85;
+            else if (entry.nameNorm.includes(qNorm)) score = 70;
+            else if (tokens.every(tok => entry.nameNorm.includes(tok))) score = 55;
+
+            if (entry.item.kind === 'vehicle' || entry.item.kind === 'weapon' || entry.item.pin === 'landmark') {
+              score += 5;
+            }
+            scored.push({ item: entry.item, score });
           }
 
-          searchDropdown.innerHTML = matches.map(m => {
-            const conf = catBy[m.kind] || { name: m.kind };
-            const iconSrc = m.pin ? 'images/pins/' + encodeURIComponent(m.pin) + '.webp' : 'icons/' + m.kind + '.svg';
-            return '<div class="search-result-item" data-id="' + m.id + '">' +
-              '<div class="search-result-title">' +
-                '<img src="' + iconSrc + '" style="width: 16px; height: 16px; object-fit: contain;" alt="" onerror="this.style.display=\'none\';">' +
-                '<span>' + escapeHtml(m.name) + '</span>' +
-              '</div>' +
-              '<div class="search-result-subtitle">' + escapeHtml(m.type || m.area || m.district || conf.name) + '</div>' +
-            '</div>';
-          }).join('');
+          scored.sort((a, b) => b.score - a.score);
+          renderSearchDropdown(scored.slice(0, 15).map(s => s.item));
+        });
 
-          searchDropdown.classList.add('open');
+        searchInput.addEventListener('keydown', function(e) {
+          if (!searchDropdown.classList.contains('open') || currentMatches.length === 0) return;
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            selectedIdx = (selectedIdx + 1) % currentMatches.length;
+            searchDropdown.querySelectorAll('.search-result-item').forEach((el, i) => {
+              el.classList.toggle('selected', i === selectedIdx);
+            });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            selectedIdx = (selectedIdx - 1 + currentMatches.length) % currentMatches.length;
+            searchDropdown.querySelectorAll('.search-result-item').forEach((el, i) => {
+              el.classList.toggle('selected', i === selectedIdx);
+            });
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const pick = currentMatches[selectedIdx >= 0 ? selectedIdx : 0];
+            if (pick) focusItem(pick);
+          } else if (e.key === 'Escape') {
+            searchDropdown.classList.remove('open');
+          }
         });
 
         searchDropdown.addEventListener('click', function(e) {
@@ -1589,23 +1734,7 @@
           if (!itemEl) return;
           const id = itemEl.getAttribute('data-id');
           const target = items.find(it => it.id === id);
-          if (target) {
-            searchDropdown.classList.remove('open');
-            searchInput.value = target.name;
-
-            if (!activeKinds.has(target.kind)) {
-              activeKinds.add(target.kind);
-              updateSidebarActiveStates();
-            }
-
-            map.flyTo([-target.y, target.x], 4.5, { duration: 0.8 });
-
-            setTimeout(() => {
-              render();
-              const marker = markers.get(target.id);
-              if (marker) marker.openPopup();
-            }, 850);
-          }
+          if (target) focusItem(target);
         });
 
         document.addEventListener('click', function(e) {
@@ -1629,6 +1758,14 @@
 
       buildSidebar();
       render();
+
+      const focusParamId = mapParams.get('id');
+      if (focusParamId) {
+        const linkedTarget = items.find(it => it.id === focusParamId);
+        if (linkedTarget) {
+          setTimeout(() => focusItem(linkedTarget), 250);
+        }
+      }
 
       const loadImage = (src) => new Promise(resolve => {
         const img = new Image();
@@ -1733,6 +1870,7 @@
 
         let promoIndex = 0;
         let isDismissed = sessionStorage.getItem('vch_promo_dismissed') === 'true';
+        let promoIntervalId = null;
 
         function showPromo(idx) {
           if (isDismissed) return;
@@ -1751,6 +1889,10 @@
           promoToast.classList.remove('visible');
           sessionStorage.setItem('vch_promo_dismissed', 'true');
           isDismissed = true;
+          if (promoIntervalId) {
+            clearInterval(promoIntervalId);
+            promoIntervalId = null;
+          }
         });
 
         if (!isDismissed) {
@@ -1758,7 +1900,7 @@
             showPromo(promoIndex);
           }, 3500);
 
-          setInterval(() => {
+          promoIntervalId = setInterval(() => {
             if (isDismissed) return;
             promoToast.classList.remove('visible');
             setTimeout(() => {
