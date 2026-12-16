@@ -1097,7 +1097,7 @@
 
       const mapParams = new URLSearchParams(window.location.search);
       let currentStyle = mapParams.get('style') === 'day' ? 'day' : 'night';
-      let tileLayer = L.tileLayer('https://fbritoferreira.github.io/gta6/tiles/' + currentStyle + '/{z}/{z},{y},{x}.webp', {
+      let tileLayer = L.tileLayer('https://gta6.fbritoferreira.com/tiles/' + currentStyle + '/{z}/{z},{y},{x}.webp', {
         tileSize: 256,
         minZoom: -1,
         minNativeZoom: 0,
@@ -1285,8 +1285,8 @@
         el.className = 'pop';
 
         const shotHtml = it.screenshot
-          ? '<a class="pop-shot" href="https://fbritoferreira.github.io/gta6/' + it.screenshot + '" target="_blank" rel="noopener">' +
-            '<img src="https://fbritoferreira.github.io/gta6/' + it.screenshot + '" alt="' + escapeHtml(it.name) + '" loading="lazy">' +
+          ? '<a class="pop-shot" href="https://gta6.fbritoferreira.com/' + it.screenshot + '" target="_blank" rel="noopener">' +
+            '<img src="https://gta6.fbritoferreira.com/' + it.screenshot + '" alt="' + escapeHtml(it.name) + '" loading="lazy">' +
             '</a>'
           : '';
 
@@ -1544,7 +1544,7 @@
         btnToggleStyle.addEventListener('click', function() {
           currentStyle = currentStyle === 'night' ? 'day' : 'night';
           map.removeLayer(tileLayer);
-          tileLayer = L.tileLayer('https://fbritoferreira.github.io/gta6/tiles/' + currentStyle + '/{z}/{z},{y},{x}.webp', {
+          tileLayer = L.tileLayer('https://gta6.fbritoferreira.com/tiles/' + currentStyle + '/{z}/{z},{y},{x}.webp', {
             tileSize: 256,
             minZoom: -1,
             minNativeZoom: 0,
