@@ -18,7 +18,7 @@
   <link rel="shortcut icon" href="favicon.ico">
 
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="leaflet/leaflet.css">
   <script>
     (function () {
@@ -73,6 +73,7 @@
         window['ga-disable-GTM-576B86L9'] = true;
         window['ga-disable-analytics'] = true;
         window['vch_analytics_excluded'] = true;
+        window.__vchLoadGtm = function () {};
         gtag('consent', 'default', {
           ad_storage: 'denied',
           ad_user_data: 'denied',
@@ -82,12 +83,42 @@
         return;
       }
 
-      gtag('consent', 'default', {
-        ad_storage: 'granted',
-        ad_user_data: 'granted',
-        ad_personalization: 'granted',
-        analytics_storage: 'granted'
-      });
+      var storedConsent = '';
+      try {
+        storedConsent = localStorage.getItem('vch_cookie_consent') || '';
+      } catch (e) {}
+
+      if (storedConsent === 'declined') {
+        gtag('consent', 'default', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: 'denied',
+          wait_for_update: 500
+        });
+      } else if (storedConsent === 'accepted') {
+        gtag('consent', 'default', {
+          ad_storage: 'granted',
+          ad_user_data: 'granted',
+          ad_personalization: 'granted',
+          analytics_storage: 'granted'
+        });
+      } else {
+        gtag('consent', 'default', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: 'denied',
+          wait_for_update: 500,
+          region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'CH']
+        });
+        gtag('consent', 'default', {
+          ad_storage: 'granted',
+          ad_user_data: 'granted',
+          ad_personalization: 'granted',
+          analytics_storage: 'granted'
+        });
+      }
       gtag('set', 'url_passthrough', true);
       gtag('set', 'cookie_flags', 'SameSite=Lax;Secure');
       gtag('js', new Date());
@@ -104,6 +135,12 @@
         s.async = true;
         s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-576B86L9';
         document.head.appendChild(s);
+      }
+
+      window.__vchLoadGtm = loadDeferredGtm;
+
+      if (storedConsent === 'declined') {
+        return;
       }
 
       function scheduleDeferredGtm() {
@@ -1143,7 +1180,7 @@
           <div class="promo-content">
             <div class="promo-title" id="promo-title">GTA 6 Discord Communities</div>
             <div class="promo-desc" id="promo-desc">Find active servers or advertise your own server for free.</div>
-            <a href="https://vicecityhub.eu/discords.html" id="promo-link" class="promo-action" target="_blank" rel="noopener">
+            <a href="https://vicecityhub.eu/discords.html" id="promo-link" class="promo-action" target="_blank" rel="noopener noreferrer">
               <span id="promo-btn-text">Explore Discords</span> <i class="fa-solid fa-arrow-right"></i>
             </a>
           </div>
@@ -1157,7 +1194,7 @@
 
   <div id="vch-cookie-banner" class="vch-cookie-banner">
     <div class="cookie-text">
-      We use cookies and storage to remember your map preferences and deliver our services. Learn more in our <a href="https://vicecityhub.eu/cookies.html" target="_blank" rel="noopener">Cookie Policy</a>.
+      We use cookies and storage to remember your map preferences and deliver our services. Learn more in our <a href="https://vicecityhub.eu/cookies.html" target="_blank" rel="noopener noreferrer">Cookie Policy</a>.
     </div>
     <div class="cookie-actions">
       <button type="button" class="cookie-btn" id="cookie-btn-decline">Essential Only</button>
@@ -1376,39 +1413,53 @@
 
       function buildPopup(it) {
         const conf = catBy[it.kind] || { name: 'Location', colour: '#58a6ff' };
-        const iconSrc = it.pin ? 'images/pins/' + encodeURIComponent(it.pin) + '.webp' : 'icons/' + it.kind + '.svg';
+        const iconSrc = it.pin ? 'images/pins/' + encodeURIComponent(it.pin) + '.webp' : 'icons/' + encodeURIComponent(it.kind || '') + '.svg';
         const { gx, gy } = toGame(it.x, it.y);
 
         const el = document.createElement('div');
         el.className = 'pop';
 
-        const shotHtml = it.screenshot
-          ? '<a class="pop-shot" href="https://gta6.fbritoferreira.com/' + it.screenshot + '" target="_blank" rel="noopener">' +
-            '<img src="https://gta6.fbritoferreira.com/' + it.screenshot + '" alt="' + escapeHtml(it.name) + '" loading="lazy">' +
+        const safeShot = it.screenshot
+          ? String(it.screenshot).replace(/^\/+/, '').split('/').filter(seg => seg && seg !== '..').map(encodeURIComponent).join('/')
+          : '';
+        const shotHtml = safeShot
+          ? '<a class="pop-shot" href="https://gta6.fbritoferreira.com/' + escapeHtml(safeShot) + '" target="_blank" rel="noopener noreferrer">' +
+            '<img src="https://gta6.fbritoferreira.com/' + escapeHtml(safeShot) + '" alt="' + escapeHtml(it.name) + '" loading="lazy">' +
             '</a>'
           : '';
+
+        const coordsText = 'X: ' + gx + ', Y: ' + gy;
+        const shareUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(it.id);
 
         el.innerHTML = shotHtml +
           '<div class="pop-body">' +
             '<div class="pop-kind">' +
-              '<img src="' + iconSrc + '" alt="" onerror="this.style.display=\'none\';">' +
+              '<img src="' + escapeHtml(iconSrc) + '" alt="" onerror="this.style.display=\'none\';">' +
               escapeHtml(it.type || conf.name) +
             '</div>' +
             '<div class="pop-title">' + escapeHtml(it.name) + '</div>' +
             (it.area ? '<div class="pop-row"><strong>Area:</strong> <span>' + escapeHtml(it.area) + '</span></div>' : (it.district ? '<div class="pop-row"><strong>District:</strong> <span>' + escapeHtml(it.district) + '</span></div>' : '')) +
-            (it.real_life ? '<div class="pop-row"><strong>Real life:</strong> <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.real_life) + '" target="_blank" rel="noopener">' + escapeHtml(it.real_life) + '</a></div>' : '') +
+            (it.real_life ? '<div class="pop-row"><strong>Real life:</strong> <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.real_life) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(it.real_life) + '</a></div>' : '') +
             (it.desc ? '<div class="pop-desc">' + escapeHtml(it.desc) + '</div>' : '') +
             '<div class="pop-actions">' +
-              '<button type="button" class="pop-btn" onclick="copyText(\'X: ' + gx + ', Y: ' + gy + '\', \'Coordinates\')">' +
+              '<button type="button" class="pop-btn" data-copy-text="' + escapeHtml(coordsText) + '" data-copy-label="Coordinates">' +
                 '<i class="fa-regular fa-copy"></i> Coords' +
               '</button>' +
-              '<button type="button" class="pop-btn" onclick="copyText(window.location.origin + window.location.pathname + \'?id=' + encodeURIComponent(it.id) + '\', \'Link\')">' +
+              '<button type="button" class="pop-btn" data-copy-url="' + escapeHtml(shareUrl) + '" data-copy-label="Link">' +
                 '<i class="fa-solid fa-link"></i> Copy Link' +
               '</button>' +
             '</div>' +
           '</div>';
         return el;
       }
+
+      document.addEventListener('click', function(e) {
+        const copyBtn = e.target.closest('[data-copy-url], [data-copy-text]');
+        if (!copyBtn) return;
+        const val = copyBtn.getAttribute('data-copy-url') || copyBtn.getAttribute('data-copy-text') || '';
+        const label = copyBtn.getAttribute('data-copy-label') || 'Text';
+        if (val) window.copyText(val, label);
+      });
 
       function showToast(msg) {
         const toast = document.getElementById('map-toast');
@@ -1522,12 +1573,12 @@
           const rowsHtml = groupKinds.map(k => {
             const isActive = activeKinds.has(k.key);
             const count = counts[k.key] || 0;
-            const iconSrc = k.key === 'building' || k.key === 'hotel' ? 'images/pins/landmark.webp' : 'icons/' + k.key + '.svg';
-            return '<div class="sidebar-item ' + (isActive ? 'active' : '') + '" data-kind="' + k.key + '">' +
+            const iconSrc = k.key === 'building' || k.key === 'hotel' ? 'images/pins/landmark.webp' : 'icons/' + encodeURIComponent(k.key || '') + '.svg';
+            return '<div class="sidebar-item ' + (isActive ? 'active' : '') + '" data-kind="' + escapeHtml(k.key) + '">' +
               '<div class="item-left-wrap">' +
                 '<span class="item-checkbox"><i class="fa-solid fa-check"></i></span>' +
                 '<div class="item-icon-box">' +
-                  '<img src="' + iconSrc + '" alt="" onerror="this.style.display=\'none\';">' +
+                  '<img src="' + escapeHtml(iconSrc) + '" alt="" onerror="this.style.display=\'none\';">' +
                 '</div>' +
                 '<span class="item-label">' + escapeHtml(k.name) + '</span>' +
               '</div>' +
@@ -1535,11 +1586,11 @@
             '</div>';
           }).join('');
 
-          return '<div class="group-section" data-group="' + groupName + '">' +
+          return '<div class="group-section" data-group="' + escapeHtml(groupName) + '">' +
             '<div class="group-header">' +
               '<div class="group-title-wrap">' +
                 '<i class="fa-solid fa-chevron-down group-chevron"></i>' +
-                '<span>' + groupName + ' (' + groupKinds.length + ')</span>' +
+                '<span>' + escapeHtml(groupName) + ' (' + groupKinds.length + ')</span>' +
               '</div>' +
               '<span class="item-count">' + groupTotal + '</span>' +
             '</div>' +
@@ -1750,11 +1801,11 @@
 
           searchDropdown.innerHTML = matches.map((m, idx) => {
             const conf = catBy[m.kind] || { name: m.kind };
-            const iconSrc = m.pin ? 'images/pins/' + encodeURIComponent(m.pin) + '.webp' : 'icons/' + m.kind + '.svg';
+            const iconSrc = m.pin ? 'images/pins/' + encodeURIComponent(m.pin) + '.webp' : 'icons/' + encodeURIComponent(m.kind || '') + '.svg';
             const subParts = [m.type || conf.name, m.area || m.district].filter(Boolean);
-            return '<div class="search-result-item' + (idx === 0 ? ' selected' : '') + '" data-id="' + m.id + '">' +
+            return '<div class="search-result-item' + (idx === 0 ? ' selected' : '') + '" data-id="' + escapeHtml(m.id) + '">' +
               '<div class="search-result-title">' +
-                '<img src="' + iconSrc + '" style="width: 16px; height: 16px; object-fit: contain;" alt="" onerror="this.style.display=\'none\';">' +
+                '<img src="' + escapeHtml(iconSrc) + '" style="width: 16px; height: 16px; object-fit: contain;" alt="" onerror="this.style.display=\'none\';">' +
                 '<span>' + escapeHtml(m.name) + '</span>' +
               '</div>' +
               '<div class="search-result-subtitle">' + escapeHtml(subParts.join(' • ')) + '</div>' +
@@ -1848,7 +1899,8 @@
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
       }
 
       const initialBounds = L.latLngBounds(items.map(it => [-it.y, it.x])).pad(0.04);
@@ -1913,14 +1965,33 @@
 
         if (cookieBtnAccept) {
           cookieBtnAccept.addEventListener('click', () => {
-            localStorage.setItem('vch_cookie_consent', 'accepted');
+            try { localStorage.setItem('vch_cookie_consent', 'accepted'); } catch (e) {}
+            if (typeof window.gtag === 'function') {
+              window.gtag('consent', 'update', {
+                ad_storage: 'granted',
+                ad_user_data: 'granted',
+                ad_personalization: 'granted',
+                analytics_storage: 'granted'
+              });
+            }
+            if (typeof window.__vchLoadGtm === 'function') {
+              window.__vchLoadGtm();
+            }
             cookieBanner.style.display = 'none';
           });
         }
 
         if (cookieBtnDecline) {
           cookieBtnDecline.addEventListener('click', () => {
-            localStorage.setItem('vch_cookie_consent', 'declined');
+            try { localStorage.setItem('vch_cookie_consent', 'declined'); } catch (e) {}
+            if (typeof window.gtag === 'function') {
+              window.gtag('consent', 'update', {
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied',
+                analytics_storage: 'denied'
+              });
+            }
             cookieBanner.style.display = 'none';
           });
         }
