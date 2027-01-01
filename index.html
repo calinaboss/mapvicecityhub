@@ -1785,16 +1785,108 @@
         setTimeout(openTargetPopup, 900);
       }
 
+      let approxLayer = null;
+
+      function runMapSearch(rawQuery) {
+        const qNorm = normSearch(rawQuery);
+        if (qNorm.length < 2) return [];
+        const tokens = qNorm.split(' ').filter(Boolean);
+        const scored = [];
+
+        for (let i = 0; i < searchIndex.length; i++) {
+          const entry = searchIndex[i];
+          let allMatch = true;
+          for (let t = 0; t < tokens.length; t++) {
+            if (!entry.fullNorm.includes(tokens[t])) {
+              allMatch = false;
+              break;
+            }
+          }
+          if (!allMatch) continue;
+
+          let score = 10;
+          if (entry.nameNorm === qNorm) score = 100;
+          else if (entry.nameNorm.startsWith(qNorm)) score = 85;
+          else if (entry.nameNorm.includes(qNorm)) score = 70;
+          else if (tokens.every(tok => entry.nameNorm.includes(tok))) score = 55;
+
+          if (entry.item.kind === 'vehicle' || entry.item.kind === 'weapon' || entry.item.pin === 'landmark') {
+            score += 5;
+          }
+          scored.push({ item: entry.item, score });
+        }
+
+        if (scored.length === 0 && tokens.length >= 2) {
+          for (let i = 0; i < searchIndex.length; i++) {
+            const entry = searchIndex[i];
+            if (entry.item.kind !== 'vehicle') continue;
+            let hits = 0;
+            for (let t = 0; t < tokens.length; t++) {
+              if (tokens[t].length >= 3 && entry.nameNorm.includes(tokens[t])) hits++;
+            }
+            if (hits >= Math.max(1, tokens.length - 1)) {
+              scored.push({ item: entry.item, score: 20 + hits * 10 });
+            }
+          }
+        }
+
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, 15).map(s => s.item);
+      }
+
+      function focusApproximateArea(queryText, areaHint) {
+        const hintNorm = normSearch(areaHint || queryText);
+        let matchLabel = null;
+        if (hintNorm) {
+          matchLabel = labels.find(l => normSearch(l.name) === hintNorm) ||
+            labels.find(l => normSearch(l.name).includes(hintNorm) || hintNorm.includes(normSearch(l.name)));
+        }
+        if (!matchLabel && hintNorm) {
+          const areaItem = items.find(it => normSearch(it.area || it.district || it.name).includes(hintNorm));
+          if (areaItem) matchLabel = { name: areaItem.area || areaItem.district || areaHint || 'Leonida', x: areaItem.x, y: areaItem.y };
+        }
+        if (!matchLabel) {
+          matchLabel = labels.find(l => normSearch(l.name).includes('vice city')) || labels[0] || (items[0] ? { name: 'Leonida', x: items[0].x, y: items[0].y } : null);
+        }
+        if (!matchLabel) return;
+
+        if (approxLayer) {
+          map.removeLayer(approxLayer);
+          approxLayer = null;
+        }
+        const latlng = [-matchLabel.y, matchLabel.x];
+        approxLayer = L.circle(latlng, {
+          radius: 180,
+          color: '#4ade80',
+          weight: 2,
+          dashArray: '6 5',
+          fillColor: '#4ade80',
+          fillOpacity: 0.16
+        }).addTo(map);
+        approxLayer.bindPopup(
+          '<div class="pop-wrap">' +
+            '<div class="pop-title">' + escapeHtml(queryText) + '</div>' +
+            '<div class="pop-row"><strong>Estimated Area:</strong> ' + escapeHtml(matchLabel.name) + '</div>' +
+            '<div class="pop-row" style="color:#94a3b8;font-size:12px;">Approximate spawn zone based on Leonida traffic &amp; district reports. Drive around this district or browse all 623 cars on <a href="https://vicecityhub.eu/vehicles" style="color:#4ade80;">ViceCityHub Vehicles</a>.</div>' +
+          '</div>'
+        );
+        map.flyTo(latlng, 3.2, { duration: 0.8 });
+        setTimeout(() => { if (approxLayer) approxLayer.openPopup(); }, 850);
+      }
+
       if (searchInput && searchDropdown) {
         let currentMatches = [];
         let selectedIdx = -1;
 
-        function renderSearchDropdown(matches) {
+        function renderSearchDropdown(matches, rawQuery) {
           currentMatches = matches;
           selectedIdx = matches.length > 0 ? 0 : -1;
 
           if (matches.length === 0) {
-            searchDropdown.innerHTML = '<div style="padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center;">No matching locations or vehicles found</div>';
+            searchDropdown.innerHTML = '<div class="search-result-item selected" data-approx="' + escapeHtml(rawQuery || '') + '">' +
+              '<div class="search-result-title"><i class="fa-solid fa-location-crosshairs" style="color:#4ade80;"></i><span>Show estimated Leonida area for "' + escapeHtml(rawQuery || '') + '"</span></div>' +
+              '<div class="search-result-subtitle">No exact fixed pin - view approximate spawn zone</div>' +
+            '</div>';
             searchDropdown.classList.add('open');
             return;
           }
@@ -1816,7 +1908,8 @@
         }
 
         searchInput.addEventListener('input', function() {
-          const qNorm = normSearch(this.value);
+          const rawVal = this.value.trim();
+          const qNorm = normSearch(rawVal);
           if (qNorm.length < 2) {
             currentMatches = [];
             selectedIdx = -1;
@@ -1825,38 +1918,23 @@
             return;
           }
 
-          const tokens = qNorm.split(' ').filter(Boolean);
-          const scored = [];
-
-          for (let i = 0; i < searchIndex.length; i++) {
-            const entry = searchIndex[i];
-            let allMatch = true;
-            for (let t = 0; t < tokens.length; t++) {
-              if (!entry.fullNorm.includes(tokens[t])) {
-                allMatch = false;
-                break;
-              }
-            }
-            if (!allMatch) continue;
-
-            let score = 10;
-            if (entry.nameNorm === qNorm) score = 100;
-            else if (entry.nameNorm.startsWith(qNorm)) score = 85;
-            else if (entry.nameNorm.includes(qNorm)) score = 70;
-            else if (tokens.every(tok => entry.nameNorm.includes(tok))) score = 55;
-
-            if (entry.item.kind === 'vehicle' || entry.item.kind === 'weapon' || entry.item.pin === 'landmark') {
-              score += 5;
-            }
-            scored.push({ item: entry.item, score });
-          }
-
-          scored.sort((a, b) => b.score - a.score);
-          renderSearchDropdown(scored.slice(0, 15).map(s => s.item));
+          renderSearchDropdown(runMapSearch(rawVal), rawVal);
         });
 
         searchInput.addEventListener('keydown', function(e) {
-          if (!searchDropdown.classList.contains('open') || currentMatches.length === 0) return;
+          if (!searchDropdown.classList.contains('open')) return;
+          if (e.key === 'Escape') {
+            searchDropdown.classList.remove('open');
+            return;
+          }
+          if (currentMatches.length === 0) {
+            if (e.key === 'Enter' && searchInput.value.trim().length >= 2) {
+              e.preventDefault();
+              searchDropdown.classList.remove('open');
+              focusApproximateArea(searchInput.value.trim(), '');
+            }
+            return;
+          }
           if (e.key === 'ArrowDown') {
             e.preventDefault();
             selectedIdx = (selectedIdx + 1) % currentMatches.length;
@@ -1873,14 +1951,18 @@
             e.preventDefault();
             const pick = currentMatches[selectedIdx >= 0 ? selectedIdx : 0];
             if (pick) focusItem(pick);
-          } else if (e.key === 'Escape') {
-            searchDropdown.classList.remove('open');
           }
         });
 
         searchDropdown.addEventListener('click', function(e) {
           const itemEl = e.target.closest('.search-result-item');
           if (!itemEl) return;
+          const approxQ = itemEl.getAttribute('data-approx');
+          if (approxQ !== null) {
+            searchDropdown.classList.remove('open');
+            focusApproximateArea(approxQ, '');
+            return;
+          }
           const id = itemEl.getAttribute('data-id');
           const target = items.find(it => it.id === id);
           if (target) focusItem(target);
@@ -1910,10 +1992,20 @@
       render();
 
       const focusParamId = mapParams.get('id');
+      const focusParamQuery = mapParams.get('q') || mapParams.get('search') || mapParams.get('vehicle');
+      const focusParamArea = mapParams.get('area') || '';
       if (focusParamId) {
         const linkedTarget = items.find(it => it.id === focusParamId);
         if (linkedTarget) {
           setTimeout(() => focusItem(linkedTarget), 250);
+        }
+      } else if (focusParamQuery) {
+        if (searchInput) searchInput.value = focusParamQuery;
+        const found = runMapSearch(focusParamQuery);
+        if (found.length > 0) {
+          setTimeout(() => focusItem(found[0]), 300);
+        } else {
+          setTimeout(() => focusApproximateArea(focusParamQuery, focusParamArea), 300);
         }
       }
 
@@ -2008,32 +2100,32 @@
       if (promoToast && promoClose) {
         const promos = [
           {
-            icon: '<i class="fa-brands fa-discord" style="color: #5865F2;"></i>',
-            title: 'GTA 6 Discord Communities',
-            desc: 'Find active servers or advertise your own server for free.',
-            url: 'https://vicecityhub.eu/discords.html',
-            btn: 'Explore Discords'
+            icon: '<i class="fa-solid fa-car" style="color: #4ade80;"></i>',
+            title: '623 GTA 6 Vehicles Database',
+            desc: 'Browse stats, real-world inspirations & bulletproof car locations.',
+            url: 'https://vicecityhub.eu/vehicles',
+            btn: 'Browse Vehicles'
           },
           {
-            icon: '<i class="fa-solid fa-play" style="color: #ff2a85;"></i>',
-            title: 'Tutorials & Easter Eggs',
-            desc: 'Discover map guides, secrets, and gameplay tutorials.',
-            url: 'https://vicecityhub.eu/tutorials.html',
-            btn: 'Watch Tutorials'
+            icon: '<i class="fa-solid fa-earth-americas" style="color: #ff2a85;"></i>',
+            title: 'Play GTA 6 GeoGuessr (360)',
+            desc: 'Test your Leonida map knowledge solo or in 12-player rooms.',
+            url: 'https://vicecityhub.eu/guesser',
+            btn: 'Play Guesser'
           },
           {
-            icon: '<i class="fa-solid fa-gamepad" style="color: #00d2ff;"></i>',
-            title: 'GTA 6 Cheats & Codes',
-            desc: 'Browse all known cheat codes, vehicles, and gameplay secrets.',
-            url: 'https://vicecityhub.eu/cheats.html',
+            icon: '<i class="fa-solid fa-microchip" style="color: #00d2ff;"></i>',
+            title: 'Can My PC Run GTA 6? FPS Test',
+            desc: 'Check projected FPS across 131 GPUs, 239 CPUs & 8GB VRAM tips.',
+            url: 'https://vicecityhub.eu/can-i-run-it',
+            btn: 'Run FPS Test'
+          },
+          {
+            icon: '<i class="fa-solid fa-gamepad" style="color: #fbbf24;"></i>',
+            title: 'All 61 GTA 6 Cheats & Guides',
+            desc: 'PS5 & Xbox D-Pad codes, patch tracker, and community forum.',
+            url: 'https://vicecityhub.eu/cheats',
             btn: 'View Cheats'
-          },
-          {
-            icon: '<i class="fa-solid fa-bullhorn" style="color: #fbbf24;"></i>',
-            title: 'Advertise Your Server',
-            desc: 'Run a GTA VI crew, RP, or modding community? Submit it today!',
-            url: 'https://vicecityhub.eu/submit-discord.html',
-            btn: 'Submit Server'
           }
         ];
 
